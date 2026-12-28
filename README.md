@@ -20,7 +20,7 @@ Those include:
 * Downloading github repository
 * Setting variables for sources, headers, etc... for downloaded repositories
 * Add test targets easily
-* Run ccpcheck
+* Run cppcheck
 * Run uncrustify
 * Create and increment build file
 * Run xxd on resource files
@@ -43,7 +43,7 @@ Another way is to automatically download it if missing, for example:
 
 ```cmake
 if(NOT EXISTS "target/cmake-modules/src/utils.cmake")
-  execute_process(COMMAND git clone https://github.com/sagiegurari/cmake-modules.git)
+  execute_process(COMMAND git clone --depth 1 --branch v0.5.2 https://github.com/sagiegurari/cmake-modules.git)
 endif()
 include("target/cmake-modules/src/utils.cmake")
 ```
