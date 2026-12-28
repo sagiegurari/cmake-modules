@@ -239,6 +239,18 @@ function(utils_cppcheck)
   find_program(UTILS_CPPCHECK_PROGRAM NAMES cppcheck)
 
   if (UTILS_CPPCHECK_PROGRAM)
+    # Probe at configure time: a broken cppcheck install (e.g. missing
+    # cfg files) should warn and skip instead of failing the build.
+    file(WRITE "${CMAKE_BINARY_DIR}/cppcheck_probe.c" "int main(void) { return 0; }\n")
+    execute_process(
+      COMMAND ${UTILS_CPPCHECK_PROGRAM} --enable=all --error-exitcode=1 "${CMAKE_BINARY_DIR}/cppcheck_probe.c"
+      RESULT_VARIABLE UTILS_CPPCHECK_PROBE_RESULT
+      OUTPUT_QUIET ERROR_VARIABLE UTILS_CPPCHECK_PROBE_ERROR)
+
+    if (NOT UTILS_CPPCHECK_PROBE_RESULT EQUAL 0)
+      message(WARNING "cppcheck probe failed, skipping cppcheck target: ${UTILS_CPPCHECK_PROBE_ERROR}")
+      return()
+    endif()
     if ("${UTILS_CPPCHECK_ALL}" STREQUAL "FALSE")
       set(ALL)
     else()
@@ -266,6 +278,15 @@ function(utils_uncrustify)
   find_program(UTILS_UNCRUSTIFY_PROGRAM NAMES uncrustify)
 
   if (UTILS_UNCRUSTIFY_PROGRAM)
+    execute_process(
+      COMMAND ${UTILS_UNCRUSTIFY_PROGRAM} --version
+      RESULT_VARIABLE UTILS_UNCRUSTIFY_PROBE_RESULT
+      OUTPUT_QUIET ERROR_VARIABLE UTILS_UNCRUSTIFY_PROBE_ERROR)
+
+    if (NOT UTILS_UNCRUSTIFY_PROBE_RESULT EQUAL 0)
+      message(WARNING "uncrustify probe failed, skipping uncrustify target: ${UTILS_UNCRUSTIFY_PROBE_ERROR}")
+      return()
+    endif()
     if ("${UTILS_UNCRUSTIFY_ALL}" STREQUAL "FALSE")
       set(ALL)
     else()

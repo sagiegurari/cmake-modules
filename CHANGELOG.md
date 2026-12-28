@@ -1,5 +1,10 @@
 ## CHANGELOG
 
+### v0.5.3 (2026-12-28)
+
+* utils_cppcheck probes cppcheck at configure time and skips the target with a warning if the probe fails
+* utils_uncrustify probes uncrustify at configure time and skips the target with a warning if the probe fails
+
 ### v0.5.2 (2026-12-28)
 
 * Fix typo in external library log message
