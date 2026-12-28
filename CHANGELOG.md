@@ -1,5 +1,16 @@
 ## CHANGELOG
 
+### v0.5.2 (2026-12-28)
+
+* Fix typo in external library log message
+* Git clone/checkout failures are now fatal instead of silently ignored
+* Tag checkout accepts both "1.2.3" and "v1.2.3" tag names
+* Skip cloning when the repository already exists
+* Test discovery uses the source directory and exact file names
+* Compilation flags applied via target_compile_options instead of the deprecated COMPILE_FLAGS property
+* Build number file content is stripped before incrementing
+* xxd failures are now fatal and no longer require CMake 3.19+
+
 ### v0.5.1 (2023-09-21)
 
 * New utils_embed_example_source_in_readme function

@@ -15,15 +15,43 @@ function(utils_git_clone)
     "Tag: ${UTILS_GIT_CLONE_TAG_NAME}"
     )
 
-  execute_process(
-    COMMAND git clone ${UTILS_GIT_CLONE_URL}
-    )
+  if(NOT EXISTS "${UTILS_GIT_CLONE_REPO_NAME}/.git")
+    execute_process(
+      COMMAND git clone ${UTILS_GIT_CLONE_URL} ${UTILS_GIT_CLONE_REPO_NAME}
+      RESULT_VARIABLE UTILS_GIT_CLONE_RESULT
+      )
+    if(NOT UTILS_GIT_CLONE_RESULT EQUAL 0)
+      message(FATAL_ERROR "Failed to clone ${UTILS_GIT_CLONE_URL}")
+    endif()
+  endif()
 
   if(UTILS_GIT_CLONE_TAG_NAME)
     execute_process(
-      COMMAND git checkout tags/${UTILS_GIT_CLONE_TAG_NAME}
+      COMMAND git fetch --tags
       WORKING_DIRECTORY ${UTILS_GIT_CLONE_REPO_NAME}
+      RESULT_VARIABLE UTILS_GIT_CLONE_RESULT
       )
+    if(NOT UTILS_GIT_CLONE_RESULT EQUAL 0)
+      message(FATAL_ERROR "Failed to fetch tags for ${UTILS_GIT_CLONE_REPO_NAME}")
+    endif()
+
+    # Accept both "1.2.3" and "v1.2.3" tag names
+    execute_process(
+      COMMAND git checkout "tags/${UTILS_GIT_CLONE_TAG_NAME}"
+      WORKING_DIRECTORY ${UTILS_GIT_CLONE_REPO_NAME}
+      RESULT_VARIABLE UTILS_GIT_CLONE_RESULT
+      OUTPUT_QUIET ERROR_QUIET
+      )
+    if(NOT UTILS_GIT_CLONE_RESULT EQUAL 0)
+      execute_process(
+        COMMAND git checkout "tags/v${UTILS_GIT_CLONE_TAG_NAME}"
+        WORKING_DIRECTORY ${UTILS_GIT_CLONE_REPO_NAME}
+        RESULT_VARIABLE UTILS_GIT_CLONE_RESULT
+        )
+    endif()
+    if(NOT UTILS_GIT_CLONE_RESULT EQUAL 0)
+      message(FATAL_ERROR "Failed to checkout tag ${UTILS_GIT_CLONE_TAG_NAME} in ${UTILS_GIT_CLONE_REPO_NAME}")
+    endif()
   endif()
 endfunction(utils_git_clone)
 
@@ -79,7 +107,7 @@ function(utils_add_external_github_lib)
 
   message(
     "Adding External Library: ${UTILS_ADD_EXTERNAL_GITHUB_LIB_LIBRARY_NAME} "
-    "Github Repostiory: ${UTILS_ADD_EXTERNAL_GITHUB_LIB_REPO_USERNAME}/${UTILS_ADD_EXTERNAL_GITHUB_LIB_REPO_NAME} "
+    "Github Repository: ${UTILS_ADD_EXTERNAL_GITHUB_LIB_REPO_USERNAME}/${UTILS_ADD_EXTERNAL_GITHUB_LIB_REPO_NAME} "
     "Tag: ${UTILS_ADD_EXTERNAL_GITHUB_LIB_TAG_NAME}"
     )
 
@@ -112,7 +140,7 @@ endfunction(utils_add_external_github_lib)
 # Params:
 # * NAME - Test name/s
 # * ADDITIONAL_SOURCES - Additional test sources
-# * COMPILATION_FLAGS - Compliation flags
+# * COMPILATION_FLAGS - Compilation flags
 # * BINARY_DIRECTORY - Binary directory
 # * LIBRARIES - Additional test libraries
 function(utils_setup_c_test)
@@ -124,10 +152,10 @@ function(utils_setup_c_test)
     message("Adding Test: ${TEST_NAME}")
     add_executable(test_${TEST_NAME} tests/test_${TEST_NAME}.c ${UTILS_SETUP_C_TEST_ADDITIONAL_SOURCES})
     target_link_libraries(test_${TEST_NAME} ${CMAKE_PROJECT_NAME} ${UTILS_SETUP_C_TEST_LIBRARIES})
-    set_target_properties(
-      test_${TEST_NAME}
-      PROPERTIES COMPILE_FLAGS "${UTILS_SETUP_C_TEST_COMPILATION_FLAGS}"
-      )
+    if(UTILS_SETUP_C_TEST_COMPILATION_FLAGS)
+      separate_arguments(TEST_COMPILATION_FLAGS_LIST UNIX_COMMAND "${UTILS_SETUP_C_TEST_COMPILATION_FLAGS}")
+      target_compile_options(test_${TEST_NAME} PRIVATE ${TEST_COMPILATION_FLAGS_LIST})
+    endif()
     add_test(
       NAME ${TEST_NAME}
       WORKING_DIRECTORY ${UTILS_SETUP_C_TEST_BINARY_DIRECTORY}
@@ -143,7 +171,7 @@ endfunction(utils_setup_c_test)
 #
 # Params:
 # * ADDITIONAL_SOURCES - Additional test sources
-# * COMPILATION_FLAGS - Compliation flags
+# * COMPILATION_FLAGS - Compilation flags
 # * BINARY_DIRECTORY - Binary directory
 # * LIBRARIES - Additional test libraries
 function(utils_setup_c_all_tests)
@@ -154,15 +182,15 @@ function(utils_setup_c_all_tests)
   file(
     GLOB TEST_FILES
     LIST_DIRECTORIES false
-    ./tests/test_*.c
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.c"
     )
 
-  foreach(TEST_NAME ${TEST_FILES})
-    string(REGEX REPLACE ".*/tests/test_" "" TEST_NAME ${TEST_NAME})
-    string(REGEX REPLACE "\\.c" "" TEST_NAME ${TEST_NAME})
+  foreach(TEST_FILE ${TEST_FILES})
+    get_filename_component(TEST_NAME ${TEST_FILE} NAME_WE)
+    string(REGEX REPLACE "^test_" "" TEST_NAME ${TEST_NAME})
 
     list(APPEND TEST_NAMES ${TEST_NAME})
-  endforeach(TEST_NAME)
+  endforeach(TEST_FILE)
 
   message("Found Tests: ${TEST_NAMES}")
 
@@ -182,7 +210,7 @@ endfunction(utils_setup_c_all_tests)
 #
 # Params:
 # * SOURCES - Test sources
-# * COMPILATION_FLAGS - Compliation flags
+# * COMPILATION_FLAGS - Compilation flags
 function(utils_setup_test_lib)
   set(oneValueArgs COMPILATION_FLAGS)
   set(multiValueArgs SOURCES)
@@ -190,10 +218,10 @@ function(utils_setup_test_lib)
 
   add_library("Test" STATIC ${UTILS_SETUP_TEST_LIB_SOURCES})
   target_link_libraries("Test" ${CMAKE_PROJECT_NAME})
-  set_target_properties(
-    "Test"
-    PROPERTIES COMPILE_FLAGS "${UTILS_SETUP_TEST_LIB_COMPILATION_FLAGS}"
-    )
+  if(UTILS_SETUP_TEST_LIB_COMPILATION_FLAGS)
+    separate_arguments(TEST_LIB_COMPILATION_FLAGS_LIST UNIX_COMMAND "${UTILS_SETUP_TEST_LIB_COMPILATION_FLAGS}")
+    target_compile_options("Test" PRIVATE ${TEST_LIB_COMPILATION_FLAGS_LIST})
+  endif()
 endfunction(utils_setup_test_lib)
 
 # Adds linter target.
@@ -208,9 +236,9 @@ function(utils_cppcheck)
   set(multiValueArgs SOURCES)
   cmake_parse_arguments(UTILS_CPPCHECK "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
-  find_program(CMAKE_CXX_CPPCHECK NAMES cppcheck)
+  find_program(UTILS_CPPCHECK_PROGRAM NAMES cppcheck)
 
-  if (CMAKE_CXX_CPPCHECK)
+  if (UTILS_CPPCHECK_PROGRAM)
     if ("${UTILS_CPPCHECK_ALL}" STREQUAL "FALSE")
       set(ALL)
     else()
@@ -218,7 +246,7 @@ function(utils_cppcheck)
     endif()
 
     add_custom_target(cppcheck ${ALL}
-      ${CMAKE_CXX_CPPCHECK}
+      ${UTILS_CPPCHECK_PROGRAM}
       --enable=all --inline-suppr --error-exitcode=1 --suppress=missingIncludeSystem -I ${UTILS_CPPCHECK_INCLUDE_DIRECTORY} ${UTILS_CPPCHECK_SOURCES}
       WORKING_DIRECTORY "${UTILS_CPPCHECK_WORKING_DIRECTORY}")
   endif()
@@ -235,9 +263,9 @@ function(utils_uncrustify)
   set(multiValueArgs SOURCES)
   cmake_parse_arguments(UTILS_UNCRUSTIFY "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
-  find_program(CMAKE_CXX_UNCRUSTIFY NAMES uncrustify)
+  find_program(UTILS_UNCRUSTIFY_PROGRAM NAMES uncrustify)
 
-  if (CMAKE_CXX_UNCRUSTIFY)
+  if (UTILS_UNCRUSTIFY_PROGRAM)
     if ("${UTILS_UNCRUSTIFY_ALL}" STREQUAL "FALSE")
       set(ALL)
     else()
@@ -245,7 +273,7 @@ function(utils_uncrustify)
     endif()
 
     add_custom_target(uncrustify ${ALL}
-      uncrustify
+      ${UTILS_UNCRUSTIFY_PROGRAM}
       -c ${UTILS_UNCRUSTIFY_CONFIG_FILE}
       --no-backup ${UTILS_UNCRUSTIFY_SOURCES})
   endif()
@@ -265,6 +293,7 @@ function(utils_build_file_increment)
 
   if(EXISTS ${UTILS_BUILD_FILE_INCREMENT_BUILD_NUMBER_FILE})
     file(READ ${UTILS_BUILD_FILE_INCREMENT_BUILD_NUMBER_FILE} BUILD_NUMBER)
+    string(STRIP "${BUILD_NUMBER}" BUILD_NUMBER)
     math(EXPR BUILD_NUMBER "${BUILD_NUMBER}+1")
   else()
     set(BUILD_NUMBER "1")
@@ -298,8 +327,11 @@ function(utils_xxd)
     COMMAND "xxd" "-i" "${INPUT_RAW_FILE}"
     WORKING_DIRECTORY "${ROOT_DIRECTORY}"
     OUTPUT_VARIABLE HEADER_CONTENT
-    COMMAND_ERROR_IS_FATAL ANY
+    RESULT_VARIABLE UTILS_XXD_RESULT
     )
+  if(NOT UTILS_XXD_RESULT EQUAL 0)
+    message(FATAL_ERROR "Failed to run xxd on ${INPUT_RAW_FILE}")
+  endif()
 
   set(HEADER_CONTENT "#ifndef ${UTILS_XXD_HEADER_NAME}_H\n#define ${UTILS_XXD_HEADER_NAME}_H\n${HEADER_CONTENT}\n#endif\n")
 
