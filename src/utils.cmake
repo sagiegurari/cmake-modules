@@ -73,11 +73,6 @@ function(utils_git_clone)
   endif()
 endfunction(utils_git_clone)
 
-# Sets a variable in the parent scope by name.
-macro(UTILS_SET_PARENT_SCOPE variable_name variable_value)
-  set(${variable_name} "${variable_value}" PARENT_SCOPE)
-endmacro(UTILS_SET_PARENT_SCOPE)
-
 # Downloads a git repository
 #
 # Params:
