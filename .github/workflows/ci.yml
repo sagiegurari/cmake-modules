@@ -1,0 +1,51 @@
+name: CI
+
+"on":
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  configure:
+    name: Configure dummy project
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Configure
+        run: cmake -S tests/dummy -B build -Werror=dev
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  lint:
+    name: CMake lint and format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install cmakelang
+        run: |
+          python3 -m venv .venv-lint
+          .venv-lint/bin/pip install --upgrade pip cmakelang
+      - name: cmake-lint
+        run: .venv-lint/bin/cmake-lint --config-file .cmake-format.yaml src/utils.cmake tests/dummy/CMakeLists.txt
+      - name: cmake-format check
+        run: .venv-lint/bin/cmake-format --config-file .cmake-format.yaml --check tests/dummy/CMakeLists.txt
