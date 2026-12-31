@@ -46,6 +46,6 @@ jobs:
           python3 -m venv .venv-lint
           .venv-lint/bin/pip install --upgrade pip 'cmakelang[yaml]'
       - name: cmake-lint
-        run: .venv-lint/bin/cmake-lint --config-files .cmake-format.yaml src/utils.cmake tests/dummy/CMakeLists.txt
+        run: .venv-lint/bin/cmake-lint --config-files=.cmake-format.yaml src/utils.cmake tests/dummy/CMakeLists.txt
       - name: cmake-format check
-        run: .venv-lint/bin/cmake-format --config-files .cmake-format.yaml --check tests/dummy/CMakeLists.txt
+        run: .venv-lint/bin/cmake-format --config-files=.cmake-format.yaml --check tests/dummy/CMakeLists.txt
