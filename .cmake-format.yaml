@@ -3,10 +3,3 @@ format:
   line_width: 80
   command_case: lower
   keyword_case: upper
-
-lint:
-  disabled_codes:
-    # Existing utils.cmake uses camelCase helper variables
-    # (for example oneValueArgs) and long message lines.
-    - C0103
-    - C0301
