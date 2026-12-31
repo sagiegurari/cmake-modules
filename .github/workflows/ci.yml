@@ -44,7 +44,7 @@ jobs:
       - name: Install cmakelang
         run: |
           python3 -m venv .venv-lint
-          .venv-lint/bin/pip install --upgrade pip cmakelang
+          .venv-lint/bin/pip install --upgrade pip 'cmakelang[yaml]'
       - name: cmake-lint
         run: .venv-lint/bin/cmake-lint --config-files .cmake-format.yaml src/utils.cmake tests/dummy/CMakeLists.txt
       - name: cmake-format check
