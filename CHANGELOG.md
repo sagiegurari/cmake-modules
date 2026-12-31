@@ -1,5 +1,12 @@
 ## CHANGELOG
 
+### v0.5.4 (2026-12-31)
+
+* Added GitHub Actions CI workflow for pushes to master and pull requests targeting master, configuring, building and testing a dummy C project that imports utils.cmake via CTest
+* Added cmake-lint and cmake-format checks via cmakelang for src/utils.cmake and the dummy project
+* Cleaned up src/utils.cmake for lint compliance (snake_case argument names, wrapped long lines and deduplicated helpers) with no behavior change
+* Added CI badge to README
+
 ### v0.5.3 (2026-12-28)
 
 * utils_cppcheck probes cppcheck at configure time and skips the target with a warning if the probe fails
@@ -49,4 +56,3 @@
 ### v0.1.0 (2020-08-21)
 
 * Initial Release
-

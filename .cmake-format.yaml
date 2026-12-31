@@ -1,0 +1,13 @@
+format:
+  tab_size: 2
+  line_width: 80
+  command_case: lower
+  keyword_case: upper
+
+lint:
+  # This codebase uses UPPER_SNAKE_CASE for parsed arguments
+  # and most locals, and lower_snake_case for helpers.
+  # camelCase names are not allowed.
+  local_var_pattern: '([a-z][a-z0-9_]+|[A-Z][A-Z0-9_]+)'
+  argument_var_pattern: '([a-z][a-z0-9_]+|[A-Z][A-Z0-9_]+)'
+  public_var_pattern: '([A-Z][A-Z0-9_]+|[a-z][a-z0-9_]+|\$\{[A-Z][A-Z0-9_]*\}(_[A-Z0-9_]+)?)'
