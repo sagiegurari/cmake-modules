@@ -1,3 +1,8 @@
+# Sets a variable in the parent scope by name.
+macro(UTILS_SET_PARENT_SCOPE variable_name variable_value)
+  set(${variable_name} "${variable_value}" PARENT_SCOPE)
+endmacro(UTILS_SET_PARENT_SCOPE)
+
 # Downloads a git repository
 #
 # Params:
@@ -68,6 +73,11 @@ function(utils_git_clone)
   endif()
 endfunction(utils_git_clone)
 
+# Sets a variable in the parent scope by name.
+macro(UTILS_SET_PARENT_SCOPE variable_name variable_value)
+  set(${variable_name} "${variable_value}" PARENT_SCOPE)
+endmacro(UTILS_SET_PARENT_SCOPE)
+
 # Downloads a git repository
 #
 # Params:
@@ -120,15 +130,12 @@ function(utils_set_standard_external_lib_variables)
   set(
     X_EXTERNAL_LIB_NAME
     "${X_EXTERNAL_LIB_NAME}" PARENT_SCOPE)
-  set(
-    ${X_EXTERNAL_LIB_NAME}_ROOT
-    "${X_EXTERNAL_LIB_NAME_ROOT}" PARENT_SCOPE)
-  set(
-    ${X_EXTERNAL_LIB_NAME}_SOURCES
-    "${X_EXTERNAL_LIB_NAME_SOURCES}" PARENT_SCOPE)
-  set(
-    ${X_EXTERNAL_LIB_NAME}_INCLUDE
-    "${X_EXTERNAL_LIB_NAME_INCLUDE}" PARENT_SCOPE)
+  UTILS_SET_PARENT_SCOPE(
+    "${X_EXTERNAL_LIB_NAME}_ROOT" "${X_EXTERNAL_LIB_NAME_ROOT}")
+  UTILS_SET_PARENT_SCOPE(
+    "${X_EXTERNAL_LIB_NAME}_SOURCES" "${X_EXTERNAL_LIB_NAME_SOURCES}")
+  UTILS_SET_PARENT_SCOPE(
+    "${X_EXTERNAL_LIB_NAME}_INCLUDE" "${X_EXTERNAL_LIB_NAME_INCLUDE}")
 endfunction(utils_set_standard_external_lib_variables)
 
 # Downloads an external repo from github and sets variables to
@@ -175,15 +182,15 @@ function(utils_add_external_github_lib)
     PATH "${library_path}"
   )
   # proxy variables
-  set(
-    ${X_EXTERNAL_LIB_NAME}_ROOT
-    "${${X_EXTERNAL_LIB_NAME}_ROOT}" PARENT_SCOPE)
-  set(
-    ${X_EXTERNAL_LIB_NAME}_SOURCES
-    "${${X_EXTERNAL_LIB_NAME}_SOURCES}" PARENT_SCOPE)
-  set(
-    ${X_EXTERNAL_LIB_NAME}_INCLUDE
-    "${${X_EXTERNAL_LIB_NAME}_INCLUDE}" PARENT_SCOPE)
+  UTILS_SET_PARENT_SCOPE(
+    "${X_EXTERNAL_LIB_NAME}_ROOT"
+    "${${X_EXTERNAL_LIB_NAME}_ROOT}")
+  UTILS_SET_PARENT_SCOPE(
+    "${X_EXTERNAL_LIB_NAME}_SOURCES"
+    "${${X_EXTERNAL_LIB_NAME}_SOURCES}")
+  UTILS_SET_PARENT_SCOPE(
+    "${X_EXTERNAL_LIB_NAME}_INCLUDE"
+    "${${X_EXTERNAL_LIB_NAME}_INCLUDE}")
 
   message("External Library Variables:")
   message(
