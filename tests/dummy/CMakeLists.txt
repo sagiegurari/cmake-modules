@@ -23,7 +23,8 @@ foreach(
 endforeach()
 
 utils_set_standard_external_lib_variables(
-  NAME dummy PATH "${CMAKE_CURRENT_SOURCE_DIR}")
+  NAME dummy
+  PATH "${CMAKE_CURRENT_SOURCE_DIR}")
 if(NOT DUMMY_ROOT)
   message(FATAL_ERROR "DUMMY_ROOT was not set")
 endif()
